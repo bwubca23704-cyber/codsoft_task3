@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basic Calculator</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #333;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .calculator {
+            background-color: #555;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .display {
+            margin-bottom: 20px;
+        }
+
+        #result {
+            width: 100%;
+            height: 60px;
+            background-color: #222;
+            color: #fff;
+            font-size: 2em;
+            text-align: right;
+            border: none;
+            border-radius: 5px;
+            padding: 10px;
+            box-sizing: border-box;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.5);
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 20px;
+            font-size: 1.5em;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+            transition: transform 0.1s ease-in;
+        }
+
+        .number {
+            background-color: #777;
+            color: #fff;
+        }
+
+        .operator {
+            background-color: #ffa500;
+            color: #fff;
+        }
+
+        .clear {
+            background-color: #f44336;
+            color: #fff;
+            grid-column: span 1;
+        }
+
+        .equals {
+            background-color: #4caf50;
+            color: #fff;
+            grid-row: span 2;
+            grid-column: 4 / 5;
+        }
+
+        .decimal {
+            background-color: #777;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <input type="text" id="result" value="0" readonly>
+        </div>
+        <div class="buttons">
+            <button class="btn clear" data-value="C">C</button>
+            <button class="btn operator" data-value="/">&divide;</button>
+            <button class="btn operator" data-value="*">&times;</button>
+            <button class="btn operator" data-value="-">&minus;</button>
+            <button class="btn number" data-value="7">7</button>
+            <button class="btn number" data-value="8">8</button>
+            <button class="btn number" data-value="9">9</button>
+            <button class="btn operator" data-value="+">&plus;</button>
+            <button class="btn number" data-value="4">4</button>
+            <button class="btn number" data-value="5">5</button>
+            <button class="btn number" data-value="6">6</button>
+            <button class="btn equals" data-value="=">=</button>
+            <button class="btn number" data-value="1">1</button>
+            <button class="btn number" data-value="2">2</button>
+            <button class="btn number" data-value="3">3</button>
+            <button class="btn number" data-value="0">0</button>
+            <button class="btn decimal" data-value=".">.</button>
+        </div>
+    </div>
+
+    <script>
+        const display = document.getElementById('result');
+        const buttons = document.querySelectorAll('.btn');
+
+        let currentInput = '0';
+        let operator = null;
+        let firstOperand = null;
+        let waitingForSecondOperand = false;
+
+        function updateDisplay() {
+            display.value = currentInput;
+        }
+
+        buttons.forEach(button => {
+            button.addEventListener('click', () => {
+                const value = button.dataset.value;
+
+                if (value === 'C') {
+                    currentInput = '0';
+                    operator = null;
+                    firstOperand = null;
+                    waitingForSecondOperand = false;
+                } else if (value === '=') {
+                    if (operator && firstOperand !== null) {
+                        const secondOperand = parseFloat(currentInput);
+                        try {
+                            const result = operate(firstOperand, secondOperand, operator);
+                            currentInput = String(result);
+                            firstOperand = result; // Allows for chaining operations
+                            operator = null;
+                            waitingForSecondOperand = true;
+                        } catch (e) {
+                            currentInput = 'Error';
+                            firstOperand = null;
+                            operator = null;
+                        }
+                    }
+                } else if (['+', '-', '*', '/'].includes(value)) {
+                    if (firstOperand === null) {
+                        firstOperand = parseFloat(currentInput);
+                    } else if (!waitingForSecondOperand) {
+                        firstOperand = operate(firstOperand, parseFloat(currentInput), operator);
+                        currentInput = String(firstOperand);
+                    }
+                    operator = value;
+                    waitingForSecondOperand = true;
+                } else {
+                    if (waitingForSecondOperand) {
+                        currentInput = value;
+                        waitingForSecondOperand = false;
+                    } else {
+                        if (currentInput === '0' && value !== '.') {
+                            currentInput = value;
+                        } else if (value === '.' && currentInput.includes('.')) {
+                            // Do nothing
+                        } else {
+                            currentInput += value;
+                        }
+                    }
+                }
+                updateDisplay();
+            });
+        });
+
+        function operate(a, b, op) {
+            switch (op) {
+                case '+':
+                    return a + b;
+                case '-':
+                    return a - b;
+                case '*':
+                    return a * b;
+                case '/':
+                    if (b === 0) {
+                        throw new Error("Cannot divide by zero");
+                    }
+                    return a / b;
+                default:
+                    return b;
+            }
+        }
+    </script>
+</body>
+</html>
